@@ -13,6 +13,7 @@ We have four different types of probes to perform and analyse the test results:
 * FFPROBE: this probe is introduced in diferent points of the flow to extract the timestamp of the video. This timestamps are written to a file inside a common volume.
 * Parser: after finish the test, this probe will parse and extract some conclusions about the total delay and also about the delay between the different components. This can help to discover bottle-necks in the service.  
 
+![](https://raw.githubusercontent.com/wiki/sonata-nfv/tng-examples/images/mediatest.png)
 
 ## Test flow
 1. Deployment of the NS: The Network Service is deployed.
