@@ -2,7 +2,10 @@
 This is a performance test for immersive media pilot.
 
 ## Scenario
-The testing scenario consists on measure the latency between the different components of the Network Service and the total latency, between the video generation and the end-user player. The original Network Service is a simpler one, without the Content Management System and only one instance of the Media Aggregator and one instance of the Media Streaming Engine.
+The testing scenario consists on measure the latency between the different components of the Network Service and the total latency, between the video generation and the end-user player. The Network Service is composed by three VNF:
+* 1 CMS
+* 1 MA
+* 1 MSE
 
 We have four different types of probes to perform and analyse the test results:
 * Content Producer Emulator (CPE): this probe sends a video through RTMP to the Media Aggregator. This component emulates the behaviour of a real camera. 
@@ -12,9 +15,10 @@ We have four different types of probes to perform and analyse the test results:
 
 
 ## Test flow
-1. 
-1. Execution of the test: The video traffic is in all the links and the FFPROBE instances are saving the timestamps of each key-frame in the common volume. 
-1. Result of the test: The average latency is calculated on the Parser probe and is compared with the threshold value which is configured in the test descriptor. 
+1. Deployment of the NS: The Network Service is deployed.
+1. Configuration of the NS: i) Register a camera through the CMS API (This will create an endpoint for the emulated camera or CPE in the Media Aggregator to start the streaming). ii) Request the video list (To know the name of the camera) and select one (to get the final URL of the video).  
+1. Execution of the test: i) Start the CPE with url of the camera registered. ii) Wait a few seconds to give time to the MSE to generate the minimum video segments (10s). iii) Start the CCE with the final URL of the video. iv) The video traffic will be in all the links as is shown in the figure bellow. The FFPROBE instances will store somewhere the timestamps of each key-frame in a common place. v) Start the Parser probe when test finish or after a time defined in the descriptor to return the maximum, minimum and average video delay. 
+1. Result of the test: The maximum, minimun and average delay will be calculated on the Parser probe and will return these values between each component of the service. 
 
 ## Test descriptor
 Test descriptor definition:
