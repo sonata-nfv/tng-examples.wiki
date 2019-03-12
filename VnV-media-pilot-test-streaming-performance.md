@@ -2,11 +2,19 @@
 This is a performance test for immersive media pilot.
 
 ## Scenario
+The testing scenario consists on measure the latency between the different components of the Network Service and the total latency, between the video generation and the end-user player. The original Network Service is a simpler one, without the Content Management System and only one instance of the Media Aggregator and one instance of the Media Streaming Engine.
+
+We have four different types of probes to perform and analyse the test results:
+* Content Producer Emulator (CPE): this probe sends a video through RTMP to the Media Aggregator. This component emulates the behaviour of a real camera. 
+* Content Consumer Emulator (CCE): this probe request the video from the Media Streaming Engine as the real end-user's players do. 
+* FFPROBE: this probe is introduced in diferent points of the flow to extract the timestamp of the video. This timestamps are written to a file inside a common volume.
+* Parser: after finish the test, this probe will parse and extract some conclusions about the total delay and also about the delay between the different components. This can help to discover bottle-necks in the service.  
+
 
 ## Test flow
-1.
-1.
-1.
+1. 
+1. Execution of the test: The video traffic is in all the links and the FFPROBE instances are saving the timestamps of each key-frame in the common volume. 
+1. Result of the test: The average latency is calculated on the Parser probe and is compared with the threshold value which is configured in the test descriptor. 
 
 ## Test descriptor
 Test descriptor definition:
