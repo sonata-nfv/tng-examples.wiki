@@ -82,7 +82,7 @@ phases:
       - name: configure_service
         description: Configuration of the service previuos start tests
         run: initiator
-        index: 0
+        index: 0 ----> NOT REQUIRED !!!
         start_delay: 0
         instances: 1
         output:
@@ -91,46 +91,50 @@ phases:
       - name: run_camera
         description: Starting the CPE that simulates the camera
         run: cpe
-        index: 1
+        index: 1 ----> NOT REQUIRED !!!
+        entrypoint: /app/entrypoint.sh ----> NEW!!!! Mandatory if start_delay <> 0 or dependencies
         start_delay: 5
         instances: 1
         output:
           - results: logs.txt
             graphs: detail.json        
-        dependency:
+        dependencies:
           - initiator
       - name: run_players
         description: Starting the CCE that simulates the consumer
         run: cce
-        index: 2
+        index: 2 ----> NOT REQUIRED !!!
+        entrypoint: /app/entrypoint.sh ----> NEW!!!! Mandatory if start_delay <> 0 or dependencies. It is the probe image entrypoint
+        command: "/bin/sh" ----> OPTIONAL - Present if you need to add parameters to entrypoint (like CMD in Dockerfile)
         start_delay: 15
         instances: 10
         output:
           - results: logs.txt
             graphs: detail.json
-        dependency:
+        dependencies:
           - cpe
   - id: verification
     steps:
       - name: configuration
         description: Check service was configured
         step: configure_service
-        condition:
-          - parser:
-              file: status.txt
-              find: "OK"
-              value: present
-              verdict: pass
+        conditions: ----> list of conditions instead of a condition with a list of parsers
+          - name: status --> included name because more than one condition can be requested
+            file: status.txt
+            find: "OK"
+            condition: present -> condition like field name instead of "value" 
+            verdict: pass
       - name: user_experience
         description: Check bandwithd received
         step: run_players
-        condition:
-          - parser:
-              file: detail.json
-              type: json
-              find: 'error_rate'
-              value: "< 0.05"
-              verdict: pass
+        conditions:
+          - name: error_rate
+            file: detail.json
+            type: json
+            find: 'error_rate'
+            condition: "<"
+            value: "0.05"  ---> condition + value instead of a unique value "< 0.05"
+            verdict: pass
 ```
 
 
