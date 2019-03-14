@@ -7,19 +7,25 @@ The testing scenario consists on measure the latency between the different compo
 * 1 MA
 * 1 MSE
 
-We have four different types of probes to perform and analyse the test results:
+We have three different types of probes to perform and analyse the test results:
 * Content Producer Emulator (CPE): this probe sends a video through RTMP to the Media Aggregator. This component emulates the behaviour of a real camera. 
 * Content Consumer Emulator (CCE): this probe request the video from the Media Streaming Engine as the real end-user's players do. 
-* FFPROBE: this probe is introduced in diferent points of the flow to extract the timestamp of the video. This timestamps are written to a file inside a common volume.
-* Parser: after finish the test, this probe will parse and extract some conclusions about the total delay and also about the delay between the different components. This can help to discover bottle-necks in the service.  
+* FFPROBE: this probe is introduced in different points of the flow to extract the timestamp of the video. This timestamps are written to a file inside a common volume.
 
 ![](https://raw.githubusercontent.com/wiki/sonata-nfv/tng-examples/images/mediatest.png)
 
 ## Test flow
 1. Deployment of the NS: The Network Service is deployed.
-1. Configuration of the NS: i) Register a camera through the CMS API (This will create an endpoint for the emulated camera or CPE in the Media Aggregator to start the streaming). ii) Request the video list (To know the name of the camera) and select one (to get the final URL of the video).  
-1. Execution of the test: i) Start the CPE with url of the camera registered. ii) Wait a few seconds to give time to the MSE to generate the minimum video segments (10s). iii) Start the CCE with the final URL of the video. iv) The video traffic will be in all the links as is shown in the figure bellow. The FFPROBE instances will store somewhere the timestamps of each key-frame in a common place. v) Start the Parser probe when test finish or after a time defined in the descriptor to return the maximum, minimum and average video delay. 
-1. Result of the test: The maximum, minimun and average delay will be calculated on the Parser probe and will return these values between each component of the service. 
+2. Configuration of the NS: 
+    * Register a camera through the CMS API (This will create an endpoint for the emulated camera or CPE in the Media Aggregator to start the streaming). 
+    * Request the video list (To know the name of the camera) and select one (to get the final URL of the video).  
+3. Execution of the test:
+    * Start the CPE with url of the camera registered.
+    * Wait a few seconds to give time to the MSE to generate the minimum video segments (10s).
+    * Start the CCE with the final URL of the video.
+    * The video traffic will be in all the links as is shown in the figure bellow. The FFPROBE instances will store somewhere the timestamps of each key-frame in a common place.
+    * Start the Parser probe when test finish or after a time defined in the descriptor to return the maximum, minimum and average video delay. 
+4. Result of the test: The maximum, minimun and average delay will be calculated on the Parser probe and will return these values between each component of the service. 
 
 ## Test descriptor
 Test descriptor definition:
@@ -135,7 +141,6 @@ phases:
             condition: "<"
             value: "0.05"  ---> condition + value instead of a unique value "< 0.05"
             verdict: pass
-```
 
 
 ## Components involved
