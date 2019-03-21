@@ -188,3 +188,5 @@ phases:
 ```
 
 ## Components involved
+
+![](https://raw.githubusercontent.com/wiki/sonata-nfv/tng-examples/images/vnv-demo.png)
