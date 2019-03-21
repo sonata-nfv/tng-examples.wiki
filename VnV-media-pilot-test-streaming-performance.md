@@ -76,7 +76,7 @@ phases:
           #  image: sonatanfv/tng-media-pilot-cce
           #  description: "Content Consumer Emulator (CCE) To play HLS flows from Streaming engine"
           #  parameters:
-          #    - key: STREAMMING_ENGINE
+          #    - key: STREAMING_ENGINE
           #      value: mse-vnfd.hls.serviceendpoint
           #    - key: STREAM
           #      value: test      
