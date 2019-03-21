@@ -34,8 +34,8 @@ Test descriptor definition:
 descriptor_schema: "https://raw.githubusercontent.com/sonata-nfv/tng-schema/master/test-descriptor/testdescriptor-schema.yml"
 vendor: "eu.5gtango.atos"
 name: "test-immersive-media"
-version: "0.1"
-author: "Ignacio Dominguez, Felipe Vicens (ATOS)"
+version: "0.2"
+author: "Ignacio Dominguez, Felipe Vicens (ATOS), Santiago Rodríguez (OPT)"
 description: >
   "Performance test for video analysis"
 service_platforms: sonata
@@ -47,100 +47,144 @@ phases:
       - name: deployment
         description: Deploying a NS
         action: deploy
-        # instantiation_parameters:
-        #  - ingress: x.x.x.x
-        #  - egress: x.x.x.x
       - name: configuration
         description:
         action: configure
         probes:
-          - id: initiator
-            name: initiator
-            image: sonatanfv/tng-media-pilot-initiator
-            description: "A service initial configuration container"
-            parameters:
-              - key: CAMERA
-                value: test
-              - key: CMS
-                value: cms-vnfd.api.serviceendpoint
           - id: cpe
             name: cpe
-            image: sonatanfv/tng-media-pilot-cpe
+            image: ignaciodomin/media-cpe:plane
             description: "Content Producer Emulator (CPE) To generate a RTMP flow"
             parameters:
               - key: AGGREGATOR
                 value: ma-vnfd.rtmp.serviceendpoint
               - key: APP
-                value: test
+                value: plane
               - key: STREAM
-                value: test
-          - id: cce
-            name: cce
-            image: sonatanfv/tng-media-pilot-cce
-            description: "Content Consumer Emulator (CCE) To play HLS flows from Streaming engine"
+                value: plane
+          - id: ffprobe
+            name: ffprobe
+            image: ignaciodomin/media-ffprobe:dev
+            description: "Video Timestamp Extractor"
             parameters:
-              - key: STREAMMING_ENGINE
-                value: mse-vnfd.hls.serviceendpoint
+              - key: STREAMING_ENGINE
+                value: <streaming_engine>
               - key: STREAM
-                value: test      
+                value: plane
+          #- id: cce
+          #  name: cce
+          #  image: sonatanfv/tng-media-pilot-cce
+          #  description: "Content Consumer Emulator (CCE) To play HLS flows from Streaming engine"
+          #  parameters:
+          #    - key: STREAMMING_ENGINE
+          #      value: mse-vnfd.hls.serviceendpoint
+          #    - key: STREAM
+          #      value: test      
+          #- id: parser
+          #  name: parser
+          #  image: ????
+          #  description: "Calculates the maximum, minimun and average delay between each component of the service"
+          #  parameters:
+          #    - key: ??
+          #      value: ??
+          #    - key: ??
+          #      value: ??
   - id: excercise
     steps:
-      - name: configure_service
-        description: Configuration of the service previuos start tests
-        run: initiator
-        index: 0 ----> NOT REQUIRED !!!
-        start_delay: 0
-        instances: 1
-        output:
-          - results: logs.txt
-            verdict: status.txt
-      - name: run_camera
+      - name: cpe
         description: Starting the CPE that simulates the camera
         run: cpe
-        index: 1 ----> NOT REQUIRED !!!
-        entrypoint: /app/entrypoint.sh ----> NEW!!!! Mandatory if start_delay <> 0 or dependencies
-        start_delay: 5
+        entrypoint: /app/entrypoint.sh
+        instances: 1
+        output:
+          - results: logs.txt 
+      - name: ffprobe
+        description: Starting the FFPROBE
+        run: ffprobe
+        entrypoint: /app/entrypoint.sh
+        start_delay: 10
         instances: 1
         output:
           - results: logs.txt
-            graphs: detail.json        
-        dependencies:
-          - initiator
-      - name: run_players
-        description: Starting the CCE that simulates the consumer
-        run: cce
-        index: 2 ----> NOT REQUIRED !!!
-        entrypoint: /app/entrypoint.sh ----> NEW!!!! Mandatory if start_delay <> 0 or dependencies. It is the probe image entrypoint
-        command: "/bin/sh" ----> OPTIONAL - Present if you need to add parameters to entrypoint (like CMD in Dockerfile)
-        start_delay: 15
-        instances: 10
-        output:
-          - results: logs.txt
-            graphs: detail.json
         dependencies:
           - cpe
+      #- name: cce
+      #  description: Starting the CCE that simulates the consumer
+      #  run: cce
+      #  entrypoint: /app/entrypoint.sh
+      #  start_delay: ?
+      #  instances: 1
+      #  output:
+      #    - results: logs.txt
+      #  dependencies:
+      #    - cpe
+      #    - ffprobe
+      #- name: parser
+      #  description: Starting the Parser
+      #  run: parser
+      #  entrypoint: /app/entrypoint.sh
+      #  instances: 1
+      #  output:
+      #    - results: logs.txt
+      #      graphs: detail.json
+      #  dependencies:
+      #    - cpe
+      #    - ffprobe
+      #    - cce
   - id: verification
     steps:
-      - name: configuration
-        description: Check service was configured
-        step: configure_service
-        conditions: ----> list of conditions instead of a condition with a list of parsers
-          - name: status --> included name because more than one condition can be requested
-            file: status.txt
-            find: "OK"
-            condition: present -> condition like field name instead of "value" 
-            verdict: pass
-      - name: user_experience
-        description: Check bandwithd received
-        step: run_players
+      - name: cpe
+        description: Checks that cpe was executed without errors
+        step: cpe
         conditions:
-          - name: error_rate
-            file: detail.json
-            type: json
-            find: 'error_rate'
-            condition: "<"
-            value: "0.05"  ---> condition + value instead of a unique value "< 0.05"
+          - name: status
+            file: logs.txt
+            find: "KO"
+            condition: not present
             verdict: pass
-
+      - name: ffprobe
+        description: Checks that ffprobe was executed without errors
+        step: ffprobe
+        conditions:
+          - name: status
+            file: logs.txt
+            find: "KO"
+            condition: not present
+            verdict: pass
+      #- name: cce
+      #  description: Checks that cce was executed without errors
+      #  step: cce
+      #  conditions:
+      #    - name: status
+      #      file: logs.txt
+      #      find: "KO"
+      #      condition: not present
+      #      verdict: pass
+      #- name: user_experience
+      #  description: Checks the maximum, minimum and average delay
+      #  step: parser
+      #  conditions:
+      #    - name: minimum_delay
+      #      file: detail.json
+      #      type: json
+      #      find: 'minimum_delay'
+      #      condition: "<"
+      #      value: "0.05"
+      #      verdict: pass
+      #    - name: maximum_delay
+      #      file: detail.json
+      #      type: json
+      #      find: 'maximum_delay'
+      #      condition: "<"
+      #      value: "0.05"
+      #      verdict: pass
+      #    - name: 'average_delay'
+      #      file: detail.json
+      #      type: json
+      #      find: 'average_delay'
+      #      condition: "<="
+      #      value: "0.05"
+      #      verdict: pass
+```
 
 ## Components involved
