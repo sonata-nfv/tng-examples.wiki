@@ -108,29 +108,29 @@ phases:
           - results: logs.txt
         dependencies:
           - cpe
-      - name: cce
-        description: Starting the CCE that simulates the consumer
-        run: cce
-        entrypoint: /app/entrypoint.sh
-        start_delay: ?
-        instances: 1
-        output:
-          - results: logs.txt
-        dependencies:
-          - cpe
-          - ffprobe
-      - name: parser
-        description: Starting the Parser
-        run: parser
-        entrypoint: /app/entrypoint.sh
-        instances: 1
-        output:
-          - results: logs.txt
-            graphs: detail.json
-        dependencies:
-          - cpe
-          - ffprobe
-          - cce
+      #- name: cce
+      #  description: Starting the CCE that simulates the consumer
+      #  run: cce
+      #  entrypoint: /app/entrypoint.sh
+      #  start_delay: ?
+      #  instances: 1
+      #  output:
+      #    - results: logs.txt
+      #  dependencies:
+      #    - cpe
+      #    - ffprobe
+      #- name: parser
+      #  description: Starting the Parser
+      #  run: parser
+      #  entrypoint: /app/entrypoint.sh
+      #  instances: 1
+      #  output:
+      #    - results: logs.txt
+      #      graphs: detail.json
+      #  dependencies:
+      #    - cpe
+      #    - ffprobe
+      #    - cce
   - id: verification
     steps:
       - name: cpe
@@ -151,39 +151,39 @@ phases:
             find: "KO"
             condition: not present
             verdict: pass
-      - name: cce
-        description: Checks that cce was executed without errors
-        step: cce
-        conditions:
-          - name: status
-            file: logs.txt
-            find: "KO"
-            condition: not present
-            verdict: pass
-      - name: user_experience
-        description: Checks the maximum, minimum and average delay
-        step: parser
-        conditions:
-          - name: minimum_delay
-            file: detail.json
-            type: json
-            find: 'minimum_delay'
-            condition: "<"
-            value: "0.05"
-            verdict: pass
-          - name: maximum_delay
-            file: detail.json
-            type: json
-            find: 'maximum_delay'
-            condition: "<"
-            value: "0.05"
-            verdict: pass
-          - name: 'average_delay'
-            file: detail.json
-            type: json
-            find: 'average_delay'
-            condition: "<="
-            value: "0.05"
-            verdict: pass
+      #- name: cce
+      #  description: Checks that cce was executed without errors
+      #  step: cce
+      #  conditions:
+      #    - name: status
+      #      file: logs.txt
+      #      find: "KO"
+      #      condition: not present
+      #      verdict: pass
+      #- name: user_experience
+      #  description: Checks the maximum, minimum and average delay
+      #  step: parser
+      #  conditions:
+      #    - name: minimum_delay
+      #      file: detail.json
+      #      type: json
+      #      find: 'minimum_delay'
+      #      condition: "<"
+      #      value: "0.05"
+      #      verdict: pass
+      #    - name: maximum_delay
+      #      file: detail.json
+      #      type: json
+      #      find: 'maximum_delay'
+      #      condition: "<"
+      #      value: "0.05"
+      #      verdict: pass
+      #    - name: 'average_delay'
+      #      file: detail.json
+      #      type: json
+      #      find: 'average_delay'
+      #      condition: "<="
+      #      value: "0.05"
+      #      verdict: pass
 
 ## Components involved
