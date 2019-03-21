@@ -185,5 +185,6 @@ phases:
       #      condition: "<="
       #      value: "0.05"
       #      verdict: pass
+```
 
 ## Components involved
