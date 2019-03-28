@@ -192,117 +192,326 @@ phases:
 [vnv-demo.xml](https://raw.githubusercontent.com/wiki/sonata-nfv/tng-examples/images/vnv-demo.xml)
 
 ## CURATOR INPUT
-`curl -H "Content-type:application/json" -X POST "pre-int-vnv.5gtango.eu:6200/api/v1/test-preparations" -d @examples/planner-input.json`
+`curl -H "Content-type:application/json" -X POST "pre-int-vnv.5gtango.eu:6200/api/v1/test-preparations" -d @examples/curator-input.json`
 
-planer-input.yml
-```yaml
-network_service_descriptor:
-  author: 5GTANGO Developer
-  connection_points:
-  - {id: mgmt, interface: ipv4, type: management}
-  - {id: input, interface: ipv4, type: external}
-  - {id: output, interface: ipv4, type: external}
-  description: Default description
-  descriptor_schema: https://raw.githubusercontent.com/sonata-nfv/tng-schema/master/service-descriptor/nsd-schema.yml
-  name: 5gtango-project-sample
-  network_functions:
-  - {vnf_id: vnf0, vnf_name: default-vnf0, vnf_vendor: eu.5gtango, vnf_version: '0.9'}
-  vendor: eu.5gtango
-  version: '0.1'
-  virtual_links:
-  - connection_points_reference: ['vnf0:mgmt', mgmt]
-    connectivity_type: E-LAN
-    id: mgmt
-  - connection_points_reference: [input, 'vnf0:input']
-    connectivity_type: E-Line
-    id: input-2-vnf1
-  - connection_points_reference: ['vnf0:output', output]
-    connectivity_type: E-Line
-    id: vnf0-2-output
-paths: ''
-test_descriptor:
-  author: Ignacio Dominguez, Felipe Vicens (ATOS)
-  description: Performance test for video analysis
-  descriptor_schema: https://raw.githubusercontent.com/sonata-nfv/tng-schema/master/test-descriptor/testdescriptor-schema.yml
-  name: test-immersive-media
-  phases:
-  - id: setup
-    steps:
-    - {action: deploy, description: Deploying a NS, name: deployment}
-    - action: configure
-      description: null
-      name: configuration
-      probes:
-      - description: A service initial configuration container
-        id: initiator
-        image: sonatanfv/tng-media-pilot-initiator
-        name: initiator
-        parameters:
-        - {key: CAMERA, value: test}
-        - {key: CMS, value: '$(default-vnf0/endpoints/id:output/address)'}
-      - description: Content Producer Emulator (CPE) To generate a RTMP flow
-        id: cpe
-        image: sonatanfv/tng-media-pilot-cpe
-        name: cpe
-        parameters:
-        - {key: AGGREGATOR, value: '$(default-vnf0/endpoints/id:mgmt/address)'}
-        - {key: APP, value: test}
-        - {key: STREAM, value: test}
-      - description: Content Consumer Emulator (CCE) To play HLS flows from Streaming
-          engine
-        id: cce
-        image: sonatanfv/tng-media-pilot-cce
-        name: cce
-        parameters:
-        - {key: STREAMMING_ENGINE, value: '$(default-vnf0/endpoints/id:input/address)'}
-        - {key: STREAM, value: test}
-  - id: excercise
-    steps:
-    - description: Configuration of the service previuos start tests
-      index: 0
-      instances: 1
-      name: configure_service
-      output:
-      - {results: logs.txt, verdict: status.txt}
-      run: initiator
-      start_delay: 0
-    - dependencies: [initiator]
-      description: Starting the CPE that simulates the camera
-      index: 1
-      instances: 1
-      name: run_camera
-      output:
-      - {graphs: detail.json, results: logs.txt}
-      run: cpe
-      start_delay: 5
-    - dependencies: [cpe]
-      description: Starting the CCE that simulates the consumer
-      index: 2
-      instances: 10
-      name: run_players
-      output:
-      - {graphs: detail.json, results: logs.txt}
-      run: cce
-      start_delay: 15
-  - id: verification
-    steps:
-    - condition:
-      - parser:
-        - {file: status.txt, find: OK, value: present, verdict: pass}
-      description: Check service was configured
-      name: configuration
-      step: configure_service
-    - condition:
-      - parser:
-        - {file: detail.json, find: error_rate, type: json, value: < 0.05, verdict: pass}
-      description: Check bandwithd received
-      name: user_experience
-      step: run_players
-  service_platforms: [SONATA]
-  test_category: [benchmarking]
-  test_tags: [rtmp-media-service]
-  vendor: eu.5gtango.atos
-  version: '0.1'
+curator-input.yml
+```json
+{
+  "network_service_descriptor": {
+    "descriptor_schema": "https://raw.githubusercontent.com/sonata-nfv/tng-schema/master/service-descriptor/nsd-schema.yml",
+    "vendor": "eu.sonata-nfv",
+    "name": "mediapilot-service",
+    "version": "0.2",
+    "author": "Ignacio Dominguez @: atos",
+    "description": "This NS provides the video streaming service for the immersive media pilot.",
+    "network_functions": [
+      {
+        "vnf_id": "vnf-ma",
+        "vnf_vendor": "eu.5gtango",
+        "vnf_name": "ma-vnfd-k8s",
+        "vnf_version": "0.2"
+      },
+      {
+        "vnf_id": "vnf-mse",
+        "vnf_vendor": "eu.5gtango",
+        "vnf_name": "mse-vnfd-k8s",
+        "vnf_version": "0.2"
+      },
+      {
+        "vnf_id": "vnf-cms",
+        "vnf_vendor": "eu.5gtango",
+        "vnf_name": "cms-vnfd-k8s",
+        "vnf_version": "0.1"
+      }
+    ],
+    "connection_points": [
+      {
+        "id": "nscpexternal",
+        "interface": "ipv4",
+        "type": "external"
+      }
+    ],
+    "testing_tags": [
+      "http"
+    ],
+    "virtual_links": [
+      {
+        "id": "vlexternal",
+        "connectivity_type": "E-LAN",
+        "connection_points_reference": [
+          "vnf-ma:rtmp",
+          "vnf-mse:hls",
+          "vnf-cms:api",
+          "nscpexternal"
+        ]
+      },
+      {
+        "id": "cms-aggregator",
+        "connectivity_type": "E-Line",
+        "connection_points_reference": [
+          "vnf-cms:api",
+          "vnf-ma:api"
+        ]
+      },
+      {
+        "id": "aggregator-mse",
+        "connectivity_type": "E-Line",
+        "connection_points_reference": [
+          "vnf-ma:rtmp",
+          "vnf-mse:rtmp"
+        ]
+      }
+    ]
+  },
+  "paths": "",
+  "test_descriptor": {
+    "author": "Ignacio Dominguez, Felipe Vicens (ATOS)",
+    "description": "Performance test for video analysis",
+    "descriptor_schema": "https://raw.githubusercontent.com/sonata-nfv/tng-schema/master/test-descriptor/testdescriptor-schema.yml",
+    "name": "test-immersive-media",
+    "vendor": "eu.5gtango.atos",
+    "version": "0.1",
+    "phases": [
+      {
+        "id": "setup",
+        "steps": [
+          {
+            "action": "deploy",
+            "description": "Deploying a NS",
+            "name": "deployment"
+          },
+          {
+            "action": "configure",
+            "description": null,
+            "name": "configuration",
+            "probes": [
+              {
+                "description": "A service initial configuration container",
+                "id": "initiator",
+                "image": "ignaciodomin/media-initiator:dev",
+                "name": "initiator",
+                "parameters": [
+                  {
+                    "key": "CAMERA",
+                    "value": "test"
+                  },
+                  {
+                    "key": "CMS",
+                    "value": "$(vnf-cms/endpoints/id:floating-ip/address)"
+                  },
+                  {
+                    "key": "MA",
+                    "value": "$(vnf-ma/endpoints/id:floating-ip/address)"
+                  },
+                  {
+                    "key": "MSE",
+                    "value": "$(vnf-mse/endpoints/id:floating-ip/address)"
+                  }
+                ]
+              },
+              {
+                "id": "ffprobe",
+                "name": "ffprobe",
+                "image": "ignaciodomin/media-ffprobe:dev",
+                "description": "Ffprobe",
+                "parameters": [
+                  {
+                    "key": "STREAMING_ENGINE",
+                    "value": "$(vnf-mse/endpoints/id:floating-ip/address)"
+                  },
+                  {
+                    "key": "STREAM",
+                    "value": "plane"
+                  }
+                ]
+              },
+              {
+                "id": "parser",
+                "name": "parser",
+                "image": "ignaciodomin/media-parser:dev",
+                "description": "Parser",
+                "parameters": []
+              },
+              {
+                "description": "Content Producer Emulator (CPE) To generate a RTMP flow",
+                "id": "cpe",
+                "image": "ignaciodomin/media-cpe:plane",
+                "name": "cpe",
+                "parameters": [
+                  {
+                    "key": "AGGREGATOR",
+                    "value": "$(vnf-ma/endpoints/id:floating-ip/address)"
+                  },
+                  {
+                    "key": "APP",
+                    "value": "test"
+                  },
+                  {
+                    "key": "STREAM",
+                    "value": "test"
+                  }
+                ]
+              },
+              {
+                "description": "Content Consumer Emulator (CCE) To play HLS flows from Streaming engine",
+                "id": "cce",
+                "image": "ignaciodomin/media-cce:dev",
+                "name": "cce",
+                "parameters": [
+                  {
+                    "key": "STREAMMING_ENGINE",
+                    "value": "$(vnf-mse/endpoints/id:floating-ip/address)"
+                  },
+                  {
+                    "key": "STREAM",
+                    "value": "test"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "exercise",
+        "steps": [
+          {
+            "name": "cpe",
+            "description": "Starting the CPE that simulates the camera",
+            "run": "cpe",
+            "index": 1,
+            "entrypoint": "/app/entrypoint.sh",
+            "command": "/bin/sh",
+            "instances": 1,
+            "output": [
+              {
+                "results": "logs.txt"
+              }
+            ]
+          },
+          {
+            "name": "ffprobe",
+            "description": "Starting the CCE that simulates the consumer",
+            "run": "ffprobe",
+            "index": 2,
+            "entrypoint": "/app/entrypoint.sh",
+            "start_delay": 5,
+            "instances": 1,
+            "output": [
+              {
+                "results": "logs.txt"
+              }
+            ]
+          },
+          {
+            "name": "cce",
+            "description": "Starting the CCE that simulates the consumer",
+            "run": "cce",
+            "index": 3,
+            "entrypoint": "/app/entrypoint.sh",
+            "start_delay": 20,
+            "instances": 1,
+            "output": [
+              {
+                "results": "logs.txt"
+              }
+            ]
+          },
+          {
+            "name": "parser",
+            "description": "Starting the CCE that simulates the consumer",
+            "run": "ffprobe",
+            "index": 4,
+            "entrypoint": "/app/entrypoint.sh",
+            "instances": 1,
+            "output": [
+              {
+                "results": "logs.txt"
+              }
+            ],
+            "dependencies": [
+              "cpe",
+              "ffprobe",
+              "cce"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "verification",
+        "steps": [
+          {
+            "name": "cpe",
+            "description": "Check cpe",
+            "step": "cpe",
+            "conditions": [
+              {
+                "name": "status",
+                "file": "status.txt",
+                "find": "ERROR",
+                "condition": "not present",
+                "verdict": "pass"
+              }
+            ]
+          },
+          {
+            "name": "cce",
+            "description": "Check cce",
+            "step": "cce",
+            "conditions": [
+              {
+                "name": "status",
+                "file": "status.txt",
+                "find": "ERROR",
+                "condition": "not present",
+                "verdict": "pass"
+              }
+            ]
+          },
+          {
+            "name": "ffprobe",
+            "description": "Check ffprobe",
+            "step": "ffprobe",
+            "conditions": [
+              {
+                "name": "status",
+                "file": "status.txt",
+                "find": "ERROR",
+                "condition": "not present",
+                "verdict": "pass"
+              }
+            ]
+          },
+          {
+            "name": "parser",
+            "description": "Check obtained results",
+            "step": "parser",
+            "conditions": [
+              {
+                "name": "error_rate",
+                "file": "detail.json",
+                "type": "json",
+                "find": "error_rate",
+                "condition": "<",
+                "value": "0.05",
+                "verdict": "pass"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "service_platforms": [
+      "SONATA"
+    ],
+    "test_category": [
+      "benchmarking"
+    ],
+    "test_tags": [
+      "rtmp-media-service"
+    ]
+  }
+}
 ```
 ## EXECUTOR INPUT
 curl -H 'content-Type: application/json' -X POST -d @../../input.json http://pre-int-vnv-bcn.5gtango.eu:6300/api/v1/test-executions
