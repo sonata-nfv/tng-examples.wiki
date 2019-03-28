@@ -192,7 +192,7 @@ phases:
 [vnv-demo.xml](https://raw.githubusercontent.com/wiki/sonata-nfv/tng-examples/images/vnv-demo.xml)
 
 ## CURATOR INPUT
-`curl -H "Content-type:application/json" -X POST "10.1.7.4:6200/api/v1/test-preparations" -d @examples/planner-input.json`
+`curl -H "Content-type:application/json" -X POST "pre-int-vnv.5gtango.eu:6200/api/v1/test-preparations" -d @examples/planner-input.json`
 
 planer-input.yml
 ```yaml
