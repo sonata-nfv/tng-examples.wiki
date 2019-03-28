@@ -192,9 +192,9 @@ phases:
 [vnv-demo.xml](https://raw.githubusercontent.com/wiki/sonata-nfv/tng-examples/images/vnv-demo.xml)
 
 ## CURATOR INPUT
-`curl -H "Content-type:application/json" -X POST "pre-int-vnv.5gtango.eu:6200/api/v1/test-preparations" -d @examples/curator-input.json`
+`curl -H "Content-type:application/json" -X POST "pre-int-vnv.5gtango.eu:6200/api/v1/test-preparations" -d @curator-input.json`
 
-curator-input.yml
+curator-input.json
 ```json
 {
   "network_service_descriptor": {
