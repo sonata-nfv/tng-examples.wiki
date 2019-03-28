@@ -31,159 +31,194 @@ We have three different types of probes to perform and analyse the test results:
 Test descriptor definition:
 
 ```yaml
+--- 
+author: "Ignacio Dominguez, Felipe Vicens (ATOS)"
+description: "Performance test for video analysis"
 descriptor_schema: "https://raw.githubusercontent.com/sonata-nfv/tng-schema/master/test-descriptor/testdescriptor-schema.yml"
-vendor: "eu.5gtango.atos"
-name: "test-immersive-media"
-version: "0.2"
-author: "Ignacio Dominguez, Felipe Vicens (ATOS), Santiago Rodríguez (OPT)"
-description: >
-  "Performance test for video analysis"
-test_tags: rtmp-media-service
-test_category: benchmarking
-phases:
-  - id: setup
-    steps:
-      - name: deployment
-        description: Deploying a NS
+name: test-immersive-media
+phases: 
+  - 
+    id: setup
+    steps: 
+      - 
         action: deploy
-      - name: configuration
-        description:
+        description: "Deploying a NS"
+        name: deployment
+      - 
         action: configure
-        probes:
-          - id: cpe
-            name: cpe
-            image: ignaciodomin/media-cpe:plane
-            description: "Content Producer Emulator (CPE) To generate a RTMP flow"
-            parameters:
-              - key: AGGREGATOR
-                value: ma-vnfd.rtmp.serviceendpoint
-              - key: APP
-                value: plane
-              - key: STREAM
-                value: plane
-          - id: ffprobe
+        description: ~
+        name: configuration
+        probes: 
+          - 
+            description: "A service initial configuration container"
+            id: initiator
+            image: "ignaciodomin/media-initiator:dev"
+            name: initiator
+            parameters: 
+              - 
+                key: CAMERA
+                value: test
+              - 
+                key: CMS
+                value: "$(vnf-cms/endpoints/id:floating-ip/address)"
+              - 
+                key: MA
+                value: "$(vnf-ma/endpoints/id:floating-ip/address)"
+              - 
+                key: MSE
+                value: "$(vnf-mse/endpoints/id:floating-ip/address)"
+          - 
+            description: Ffprobe
+            id: ffprobe
+            image: "ignaciodomin/media-ffprobe:dev"
             name: ffprobe
-            image: ignaciodomin/media-ffprobe:dev
-            description: "Video Timestamp Extractor"
-            parameters:
-              - key: STREAMING_ENGINE
-                value: <streaming_engine>
-              - key: STREAM
+            parameters: 
+              - 
+                key: STREAMING_ENGINE
+                value: "$(vnf-mse/endpoints/id:floating-ip/address)"
+              - 
+                key: STREAM
                 value: plane
-          #- id: cce
-          #  name: cce
-          #  image: sonatanfv/tng-media-pilot-cce
-          #  description: "Content Consumer Emulator (CCE) To play HLS flows from Streaming engine"
-          #  parameters:
-          #    - key: STREAMING_ENGINE
-          #      value: mse-vnfd.hls.serviceendpoint
-          #    - key: STREAM
-          #      value: test      
-          #- id: parser
-          #  name: parser
-          #  image: ????
-          #  description: "Calculates the maximum, minimun and average delay between each component of the service"
-          #  parameters:
-          #    - key: ??
-          #      value: ??
-          #    - key: ??
-          #      value: ??
-  - id: excercise
-    steps:
-      - name: cpe
-        description: Starting the CPE that simulates the camera
+          - 
+            description: Parser
+            id: parser
+            image: "ignaciodomin/media-parser:dev"
+            name: parser
+            parameters: []
+          - 
+            description: "Content Producer Emulator (CPE) To generate a RTMP flow"
+            id: cpe
+            image: "ignaciodomin/media-cpe:plane"
+            name: cpe
+            parameters: 
+              - 
+                key: AGGREGATOR
+                value: "$(vnf-ma/endpoints/id:floating-ip/address)"
+              - 
+                key: APP
+                value: test
+              - 
+                key: STREAM
+                value: test
+          - 
+            description: "Content Consumer Emulator (CCE) To play HLS flows from Streaming engine"
+            id: cce
+            image: "ignaciodomin/media-cce:dev"
+            name: cce
+            parameters: 
+              - 
+                key: STREAMMING_ENGINE
+                value: "$(vnf-mse/endpoints/id:floating-ip/address)"
+              - 
+                key: STREAM
+                value: test
+  - 
+    id: exercise
+    steps: 
+      - 
+        command: /bin/sh
+        description: "Starting the CPE that simulates the camera"
+        entrypoint: /app/entrypoint.sh
+        index: 1
+        instances: 1
+        name: cpe
+        output: 
+          - 
+            results: logs.txt
         run: cpe
+      - 
+        description: "Starting the CCE that simulates the consumer"
         entrypoint: /app/entrypoint.sh
+        index: 2
         instances: 1
-        output:
-          - results: logs.txt 
-      - name: ffprobe
-        description: Starting the FFPROBE
+        name: ffprobe
+        output: 
+          - 
+            results: logs.txt
         run: ffprobe
+        start_delay: 5
+      - 
+        description: "Starting the CCE that simulates the consumer"
         entrypoint: /app/entrypoint.sh
-        start_delay: 10
+        index: 3
         instances: 1
-        output:
-          - results: logs.txt
-        dependencies:
+        name: cce
+        output: 
+          - 
+            results: logs.txt
+        run: cce
+        start_delay: 20
+      - 
+        dependencies: 
           - cpe
-      #- name: cce
-      #  description: Starting the CCE that simulates the consumer
-      #  run: cce
-      #  entrypoint: /app/entrypoint.sh
-      #  start_delay: ?
-      #  instances: 1
-      #  output:
-      #    - results: logs.txt
-      #  dependencies:
-      #    - cpe
-      #    - ffprobe
-      #- name: parser
-      #  description: Starting the Parser
-      #  run: parser
-      #  entrypoint: /app/entrypoint.sh
-      #  instances: 1
-      #  output:
-      #    - results: logs.txt
-      #      graphs: detail.json
-      #  dependencies:
-      #    - cpe
-      #    - ffprobe
-      #    - cce
-  - id: verification
-    steps:
-      - name: cpe
-        description: Checks that cpe was executed without errors
+          - ffprobe
+          - cce
+        description: "Starting the CCE that simulates the consumer"
+        entrypoint: /app/entrypoint.sh
+        index: 4
+        instances: 1
+        name: parser
+        output: 
+          - 
+            results: logs.txt
+        run: ffprobe
+  - 
+    id: verification
+    steps: 
+      - 
+        conditions: 
+          - 
+            condition: "not present"
+            file: status.txt
+            find: ERROR
+            name: status
+            verdict: pass
+        description: "Check cpe"
+        name: cpe
         step: cpe
-        conditions:
-          - name: status
-            file: logs.txt
-            find: "KO"
-            condition: not present
+      - 
+        conditions: 
+          - 
+            condition: "not present"
+            file: status.txt
+            find: ERROR
+            name: status
             verdict: pass
-      - name: ffprobe
-        description: Checks that ffprobe was executed without errors
+        description: "Check cce"
+        name: cce
+        step: cce
+      - 
+        conditions: 
+          - 
+            condition: "not present"
+            file: status.txt
+            find: ERROR
+            name: status
+            verdict: pass
+        description: "Check ffprobe"
+        name: ffprobe
         step: ffprobe
-        conditions:
-          - name: status
-            file: logs.txt
-            find: "KO"
-            condition: not present
+      - 
+        conditions: 
+          - 
+            condition: <
+            file: detail.json
+            find: error_rate
+            name: error_rate
+            type: json
+            value: "0.05"
             verdict: pass
-      #- name: cce
-      #  description: Checks that cce was executed without errors
-      #  step: cce
-      #  conditions:
-      #    - name: status
-      #      file: logs.txt
-      #      find: "KO"
-      #      condition: not present
-      #      verdict: pass
-      #- name: user_experience
-      #  description: Checks the maximum, minimum and average delay
-      #  step: parser
-      #  conditions:
-      #    - name: minimum_delay
-      #      file: detail.json
-      #      type: json
-      #      find: 'minimum_delay'
-      #      condition: "<"
-      #      value: "0.05"
-      #      verdict: pass
-      #    - name: maximum_delay
-      #      file: detail.json
-      #      type: json
-      #      find: 'maximum_delay'
-      #      condition: "<"
-      #      value: "0.05"
-      #      verdict: pass
-      #    - name: 'average_delay'
-      #      file: detail.json
-      #      type: json
-      #      find: 'average_delay'
-      #      condition: "<="
-      #      value: "0.05"
-      #      verdict: pass
+        description: "Check obtained results"
+        name: parser
+        step: parser
+service_platforms: 
+  - SONATA
+test_category: 
+  - benchmarking
+test_tags: 
+  - rtmp-media-service
+vendor: eu.5gtango.atos
+version: "0.1"
 ```
 
 ## Components involved
