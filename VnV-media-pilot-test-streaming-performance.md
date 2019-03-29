@@ -356,7 +356,7 @@ curator-input.json
                   },
                   {
                     "key": "STREAM",
-                    "value": "plane"
+                    "value": "test"
                   }
                 ]
               },
@@ -394,7 +394,7 @@ curator-input.json
                 "name": "cce",
                 "parameters": [
                   {
-                    "key": "STREAMMING_ENGINE",
+                    "key": "STREAMING_ENGINE",
                     "value": "$(vnf-mse/endpoints/id:floating_ip/address)"
                   },
                   {
@@ -411,10 +411,26 @@ curator-input.json
         "id": "exercise",
         "steps": [
           {
+            "name": "initiator",
+            "description": "Starting the initiator",
+            "run": "initiator",
+            "index": 1,
+            "entrypoint": "/app/entrypoint.sh",
+            "command": "/bin/sh",
+            "instances": 1,
+            "output": [
+              {
+                "results": "logs.txt"
+              }
+            ],
+            "dependencies": []
+          },
+          {
             "name": "cpe",
             "description": "Starting the CPE that simulates the camera",
             "run": "cpe",
             "index": 1,
+            "start_delay": 5,
             "entrypoint": "/app/entrypoint.sh",
             "command": "/bin/sh",
             "instances": 1,
@@ -430,12 +446,15 @@ curator-input.json
             "run": "ffprobe",
             "index": 2,
             "entrypoint": "/app/entrypoint.sh",
-            "start_delay": 5,
+            "start_delay": 10,
             "instances": 1,
             "output": [
               {
                 "results": "logs.txt"
               }
+            ],
+            "dependencies": [
+              "initiator"
             ]
           },
           {
@@ -444,12 +463,15 @@ curator-input.json
             "run": "cce",
             "index": 3,
             "entrypoint": "/app/entrypoint.sh",
-            "start_delay": 20,
+            "start_delay": 25,
             "instances": 1,
             "output": [
               {
                 "results": "logs.txt"
               }
+            ],
+            "dependencies": [
+              "initiator"
             ]
           },
           {
@@ -465,6 +487,7 @@ curator-input.json
               }
             ],
             "dependencies": [
+              "initiator",
               "cpe",
               "ffprobe",
               "cce"
@@ -475,48 +498,6 @@ curator-input.json
       {
         "id": "verification",
         "steps": [
-          {
-            "name": "cpe",
-            "description": "Check cpe",
-            "step": "cpe",
-            "conditions": [
-              {
-                "name": "status",
-                "file": "status.txt",
-                "find": "ERROR",
-                "condition": "not present",
-                "verdict": "pass"
-              }
-            ]
-          },
-          {
-            "name": "cce",
-            "description": "Check cce",
-            "step": "cce",
-            "conditions": [
-              {
-                "name": "status",
-                "file": "status.txt",
-                "find": "ERROR",
-                "condition": "not present",
-                "verdict": "pass"
-              }
-            ]
-          },
-          {
-            "name": "ffprobe",
-            "description": "Check ffprobe",
-            "step": "ffprobe",
-            "conditions": [
-              {
-                "name": "status",
-                "file": "status.txt",
-                "find": "ERROR",
-                "condition": "not present",
-                "verdict": "pass"
-              }
-            ]
-          },
           {
             "name": "parser",
             "description": "Check obtained results",
