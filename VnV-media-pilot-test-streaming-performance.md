@@ -483,7 +483,7 @@ curator-input.json
             "instances": 1,
             "output": [
               {
-                "results": "logs.txt"
+                "results": "result.json"
               }
             ],
             "dependencies": [
