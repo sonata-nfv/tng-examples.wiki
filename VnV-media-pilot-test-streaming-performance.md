@@ -46,7 +46,7 @@ phases:
         name: deployment
       - 
         action: configure
-        description: ~
+        description: "Configuration"
         name: configuration
         probes: 
           - 
@@ -216,9 +216,10 @@ service_platforms:
 test_category: 
   - benchmarking
 test_tags: 
-  - rtmp-media-service
+  - packetLossTest
 vendor: eu.5gtango.atos
 version: "0.1"
+
 ```
 
 ## Components involved
